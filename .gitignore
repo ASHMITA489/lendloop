@@ -41,6 +41,13 @@ yarn-error.log*
 # local Convex backend state (contains an admin key)
 .convex/
 
+# local AI coding-assistant tooling (installed by `npx convex ai-files`)
+.agents/
+.claude/
+CLAUDE.md
+skills-lock.json
+convex/_generated/ai/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

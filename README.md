@@ -8,6 +8,8 @@ reminders and error reporting.
 
 **Stack:** Next.js 16 (App Router) · Clerk · Convex · n8n (self-hosted, Docker) · Mailpit · TypeScript
 
+**Live demo:** https://lendloop-nine.vercel.app (Vercel + Convex Cloud + Clerk development instance)
+
 | Doc | What's in it |
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System diagram, data model, authorization matrix, flows, data minimization |
@@ -113,6 +115,27 @@ docker compose exec -e N8N_RUNNERS_BROKER_PORT=5690 n8n n8n execute --id=lendloo
 Sign in with two accounts (e.g. two browser profiles), list a tool with one and request it
 with the other. Watch the emails arrive in Mailpit and the activity appear on the loan.
 Stop Mailpit (`docker compose stop mailpit`) to see a failure show up on the admin page.
+
+### Deploying (Vercel + Convex Cloud)
+
+1. Convex dashboard → **Production** → Settings → generate a deploy key with only
+   `deployment:deploy` (least privilege: it can push code but not read data or env vars).
+2. Import the repo in Vercel and set `CONVEX_DEPLOY_KEY`,
+   `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. `vercel.json` runs
+   `npx convex deploy --cmd 'npm run build'`, so each build deploys the backend and injects
+   `NEXT_PUBLIC_CONVEX_URL`.
+3. Set the production Convex env vars (`--deployment <name>`): `CLERK_JWT_ISSUER_DOMAIN`,
+   `ADMIN_EMAILS` and `APP_URL`, plus `npm run setup:secrets -- --deployment <name>` for the
+   shared secrets.
+4. n8n for the hosted app: set `LENDLOOP_CONVEX_SITE_URL=https://<name>.convex.site` in
+   `.env.n8n`, then:
+   ```bash
+   docker compose --profile tunnel up -d
+   npm run tunnel:sync -- <name>     # points N8N_WEBHOOK_URL at the current tunnel URL
+   ```
+   The quick tunnel gets a new URL whenever it restarts, so re-run `tunnel:sync` after a
+   reboot. While the laptop is off, notifications are marked **failed** on the admin page
+   and can be retried. They are never lost silently.
 
 ### Checks
 

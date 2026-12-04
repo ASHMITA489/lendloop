@@ -4,7 +4,8 @@
  * Focus: exported n8n workflow/credential JSON, plus all source and config.
  *   npm run check:secrets
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const ROOT = process.cwd();
@@ -32,9 +33,24 @@ function* walk(dir) {
   }
 }
 
+/** Files git would commit (tracked + untracked-but-not-ignored); falls back to a walk. */
+function* candidateFiles() {
+  try {
+    const out = execSync("git ls-files --cached --others --exclude-standard", {
+      stdio: ["ignore", "pipe", "ignore"],
+    }).toString();
+    for (const rel of out.split("\n").filter(Boolean)) {
+      if (rel.split("/").some((part) => SKIP_DIRS.has(part))) continue;
+      if (existsSync(rel)) yield join(ROOT, rel);
+    }
+  } catch {
+    yield* walk(ROOT);
+  }
+}
+
 const findings = [];
 let scanned = 0;
-for (const file of walk(ROOT)) {
+for (const file of candidateFiles()) {
   const rel = relative(ROOT, file).replaceAll("\\", "/");
   const base = rel.split("/").pop();
   if (SKIP_FILES.some((re) => re.test(base)) || !EXTENSIONS.test(base)) continue;

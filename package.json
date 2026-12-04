@@ -14,7 +14,8 @@
     "setup:secrets": "node scripts/setup-secrets.mjs",
     "n8n:up": "docker compose up -d",
     "n8n:import": "docker compose exec -T n8n n8n import:credentials --input=/lendloop/credentials/mailpit-smtp.json && docker compose exec -T n8n n8n import:workflow --separate --input=/lendloop/workflows",
-    "n8n:export": "node scripts/export-n8n.mjs && node scripts/check-secrets.mjs",
+    "tunnel:sync": "node scripts/sync-tunnel.mjs",
+    "n8n:export":"node scripts/export-n8n.mjs && node scripts/check-secrets.mjs",
     "n8n:publish":"docker compose exec -T n8n n8n publish:workflow --id=lendloopErrors01 && docker compose exec -T n8n n8n publish:workflow --id=lendloopNotify01 && docker compose exec -T n8n n8n publish:workflow --id=lendloopRemind01 && docker compose restart n8n"
   },
   "dependencies": {
