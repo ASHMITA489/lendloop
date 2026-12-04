@@ -1,0 +1,52 @@
+# Local automation stack for LendLoop.
+#   docker compose up -d                      -> n8n (http://localhost:5678) + Mailpit (http://localhost:8025)
+#   docker compose --profile tunnel up -d     -> also starts a free Cloudflare quick tunnel so Convex Cloud
+#                                                can reach n8n. Find the URL with: docker compose logs cloudflared
+# Secrets come from .env.n8n (git-ignored). See .env.n8n.example.
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678" # bound to localhost only
+    env_file: .env.n8n
+    environment:
+      - GENERIC_TIMEZONE=UTC
+      - TZ=UTC
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+      - N8N_SECURE_COOKIE=false # localhost only; set true behind HTTPS in production
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false # lets Code nodes read the LENDLOOP_* secrets from env
+      - NODE_FUNCTION_ALLOW_BUILTIN=crypto # Code nodes may use crypto (HMAC) and nothing else
+      - NODE_FUNCTION_ALLOW_EXTERNAL=
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=168
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # reach a local Convex backend on the host
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n:/lendloop:ro # workflow + credential stubs for `npm run n8n:import`
+    depends_on:
+      - mailpit
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025" # web UI
+      - "127.0.0.1:1025:1025" # SMTP
+    environment:
+      - MP_SMTP_AUTH_ACCEPT_ANY=1
+      - MP_SMTP_AUTH_ALLOW_INSECURE=1
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://n8n:5678
+    depends_on:
+      - n8n
+
+volumes:
+  n8n_data:

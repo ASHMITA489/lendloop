@@ -1,0 +1,139 @@
+{
+  "id": "lendloopErrors01",
+  "name": "LendLoop · Error handler",
+  "nodes": [
+    {
+      "id": "8b3e4f20-0003-4c30-9d3c-000000000001",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "8b3e4f20-0003-4c30-9d3c-000000000002",
+      "name": "Prepare error report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Signs a JSON body for Convex: HMAC-SHA256(secret, `${timestamp}.${body}`).\n// The secret comes from the container environment, never from this workflow.\nfunction sign(payload) {\n  const crypto = require('crypto');\n  const secret = $env.LENDLOOP_INBOUND_SECRET;\n  if (!secret) throw new Error('LENDLOOP_INBOUND_SECRET is not set');\n  const body = JSON.stringify(payload);\n  const timestamp = Math.floor(Date.now() / 1000).toString();\n  const signature = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + body).digest('hex');\n  return { body, timestamp, signature };\n}\n\n// User-supplied text (names, tool names) is HTML-escaped before going into emails.\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst fmt = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });\nconst layout = (heading, bodyHtml, cta) => `\n<div style=\"font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#1c1917\">\n  <p style=\"color:#047857;font-weight:600;margin:0 0 16px\">↻ LendLoop</p>\n  <h2 style=\"margin:0 0 12px;font-size:20px\">${heading}</h2>\n  ${bodyHtml}\n  ${cta ? `<p style=\"margin:24px 0\"><a href=\"${cta.href}\" style=\"background:#047857;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none\">${cta.label}</a></p>` : ''}\n  <p style=\"color:#78716c;font-size:12px;margin-top:32px\">You're receiving this because you use LendLoop, a neighborhood tool library.</p>\n</div>`;\nconst e = $input.first().json;\nconst report = {\n  executionId: String(e.execution?.id ?? 'trigger-' + Date.now()),\n  workflow: String(e.workflow?.name ?? 'unknown workflow'),\n  message: String(e.execution?.error?.message ?? e.trigger?.error?.message ?? 'Unknown error').slice(0, 2000),\n};\nconst node = e.execution?.lastNodeExecuted ?? e.trigger?.error?.node?.name;\nif (node) report.node = String(node);\n\nreturn [{\n  json: {\n    ...report,\n    ...sign(report),\n    to: $env.LENDLOOP_OPS_EMAIL,\n    subject: '[LendLoop] Automation failed: ' + report.workflow,\n    html: layout(\n      'Automation failed: ' + esc(report.workflow),\n      '<p><b>Node:</b> ' + esc(report.node || 'n/a') + '<br><b>Error:</b> ' + esc(report.message) + '<br><b>Execution:</b> ' + esc(report.executionId) + '</p>',\n      e.execution?.url ? { href: e.execution.url, label: 'Open execution in n8n' } : null,\n    ),\n  },\n}];"
+      }
+    },
+    {
+      "id": "8b3e4f20-0003-4c30-9d3c-000000000003",
+      "name": "Report to Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LENDLOOP_CONVEX_SITE_URL }}/api/automation-errors",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8b3e4f20-0003-4c30-9d3c-000000000004",
+      "name": "Alert ops by email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "fromEmail": "={{ $env.LENDLOOP_MAIL_FROM }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "lendloopSmtp0001",
+          "name": "Mailpit SMTP (local)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Prepare error report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare error report": {
+      "main": [
+        [
+          {
+            "node": "Report to Convex",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert ops by email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "tags": [],
+  "active": false
+}

@@ -1,0 +1,42 @@
+{
+  "name": "lendloop",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "convex:dev": "convex dev",
+    "test": "vitest run",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "setup:secrets": "node scripts/setup-secrets.mjs",
+    "n8n:up": "docker compose up -d",
+    "n8n:import": "docker compose exec -T n8n n8n import:credentials --input=/lendloop/credentials/mailpit-smtp.json && docker compose exec -T n8n n8n import:workflow --separate --input=/lendloop/workflows",
+    "n8n:export": "node scripts/export-n8n.mjs && node scripts/check-secrets.mjs",
+    "n8n:publish":"docker compose exec -T n8n n8n publish:workflow --id=lendloopErrors01 && docker compose exec -T n8n n8n publish:workflow --id=lendloopNotify01 && docker compose exec -T n8n n8n publish:workflow --id=lendloopRemind01 && docker compose restart n8n"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^7.11.0",
+    "convex": "^1.51.1",
+    "convex-helpers": "^0.1.138",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "convex-test": "^0.0.76",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}
