@@ -1,4 +1,4 @@
-# LendLoop
+﻿# LendLoop
 
 **Borrow what you need. Lend what you don't.**
 
@@ -6,7 +6,7 @@ A neighborhood tool-lending board. Neighbors list tools, request to borrow them 
 range, and approve, decline and close out loans. n8n handles notifications, overdue
 reminders and error reporting.
 
-**Stack:** Next.js 16 (App Router) · Clerk · Convex · n8n (self-hosted, Docker) · Mailpit · TypeScript
+**Stack:** Next.js 16 (App Router) Â· Clerk Â· Convex Â· n8n (self-hosted, Docker) Â· Mailpit Â· TypeScript
 
 **Live demo:** https://lendloop-nine.vercel.app (Vercel + Convex Cloud + Clerk development instance)
 
@@ -33,7 +33,7 @@ reminders and error reporting.
   - signed request and status notifications
   - a daily overdue-reminder job with idempotent write-back
   - an error workflow that reports failures to the app
-- **Bonus:** each loan shows its automation activity, e.g. *"Overdue reminder sent · 2 days ago"*.
+- **Bonus:** each loan shows its automation activity, e.g. *"Overdue reminder sent Â· 2 days ago"*.
 
 ## Architecture in one paragraph
 
@@ -48,9 +48,9 @@ Convex HTTP endpoints, signed with a *separate* secret. Every write-back is idem
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```
-Next.js (Vercel) ──Clerk JWT──► Convex ──signed webhook──► n8n ──SMTP──► Mailpit
-                                  ▲                          │
-                                  └──── signed HTTP calls ───┘
+Next.js (Vercel) â”€â”€Clerk JWTâ”€â”€â–º Convex â”€â”€signed webhookâ”€â”€â–º n8n â”€â”€SMTPâ”€â”€â–º Mailpit
+                                  â–²                          â”‚
+                                  â””â”€â”€â”€â”€ signed HTTP calls â”€â”€â”€â”˜
 ```
 
 ---
@@ -58,7 +58,7 @@ Next.js (Vercel) ──Clerk JWT──► Convex ──signed webhook──► n
 ## Local setup
 
 ### Prerequisites
-- Node.js 20+ and npm
+- Node.js 20+ and npm (tested with Node 26)
 - Docker Desktop (for n8n and Mailpit)
 - Free accounts: [Clerk](https://dashboard.clerk.com/sign-up) and [Convex](https://dashboard.convex.dev)
 
@@ -69,7 +69,7 @@ npm install
 npx convex dev            # creates a dev deployment, writes .env.local, keeps running
 ```
 
-In the Clerk dashboard, create an application, then go to **Integrations → Convex →
+In the Clerk dashboard, create an application, then go to **Integrations â†’ Convex â†’
 Activate**. Then:
 
 ```bash
@@ -91,7 +91,7 @@ npm run dev               # http://localhost:3000
 ```bash
 npm run setup:secrets     # writes .env.n8n with random secrets + sets the matching Convex env vars
 npx convex env set N8N_WEBHOOK_URL http://localhost:5678/webhook/lendloop-loan-events
-npm run n8n:up            # n8n http://localhost:5678 · Mailpit http://localhost:8025
+npm run n8n:up            # n8n http://localhost:5678 Â· Mailpit http://localhost:8025
 npm run n8n:import        # Mailpit credential stub + the 3 workflows
 npm run n8n:publish       # activate them
 ```
@@ -99,10 +99,10 @@ npm run n8n:publish       # activate them
 Open http://localhost:5678 once to create the local n8n owner account. All email lands in
 Mailpit at http://localhost:8025.
 
-> The defaults assume a **local** Convex backend (`npx convex dev` → "local deployment").
+> The defaults assume a **local** Convex backend (`npx convex dev` â†’ "local deployment").
 > With a **cloud** dev deployment, set `LENDLOOP_CONVEX_SITE_URL` in `.env.n8n` to your
 > `https://<name>.convex.site`. Then run `docker compose --profile tunnel up -d` and set
-> `N8N_WEBHOOK_URL` to the printed `https://….trycloudflare.com/webhook/lendloop-loan-events`.
+> `N8N_WEBHOOK_URL` to the printed `https://â€¦.trycloudflare.com/webhook/lendloop-loan-events`.
 
 ### 3. Try it
 
@@ -118,7 +118,7 @@ Stop Mailpit (`docker compose stop mailpit`) to see a failure show up on the adm
 
 ### Deploying (Vercel + Convex Cloud)
 
-1. Convex dashboard → **Production** → Settings → generate a deploy key with only
+1. Convex dashboard â†’ **Production** â†’ Settings â†’ generate a deploy key with only
    `deployment:deploy` (least privilege: it can push code but not read data or env vars).
 2. Import the repo in Vercel and set `CONVEX_DEPLOY_KEY`,
    `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. `vercel.json` runs
@@ -158,8 +158,8 @@ npm run check:secrets     # scans the repo (incl. n8n exports) for secrets
 | Convex env | `CLERK_JWT_ISSUER_DOMAIN` | Clerk issuer that Convex trusts |
 | Convex env | `ADMIN_EMAILS` | Comma-separated **verified** emails promoted to admin on sign-in |
 | Convex env | `N8N_WEBHOOK_URL` | Where the outbox delivers events |
-| Convex env | `N8N_WEBHOOK_SECRET` | Signs Convex → n8n (= `LENDLOOP_WEBHOOK_SECRET`) |
-| Convex env | `CONVEX_INBOUND_SECRET` | Verifies n8n → Convex (= `LENDLOOP_INBOUND_SECRET`) |
+| Convex env | `N8N_WEBHOOK_SECRET` | Signs Convex â†’ n8n (= `LENDLOOP_WEBHOOK_SECRET`) |
+| Convex env | `CONVEX_INBOUND_SECRET` | Verifies n8n â†’ Convex (= `LENDLOOP_INBOUND_SECRET`) |
 | Convex env | `APP_URL` | Public app URL |
 | `.env.n8n` | `N8N_ENCRYPTION_KEY` | Encrypts n8n's credential store |
 | `.env.n8n` | `LENDLOOP_WEBHOOK_SECRET`, `LENDLOOP_INBOUND_SECRET` | Shared secrets (see above) |
@@ -220,7 +220,7 @@ problems. These parts were my own work:
   reading the clock, and I bounded every database read.
 - **Testing.** I set up the Clerk, Convex, Vercel and n8n accounts and configuration myself.
   I tested the whole flow end to end:
-  - signed webhook → n8n → Mailpit
+  - signed webhook â†’ n8n â†’ Mailpit
   - unsigned requests rejected
   - reminders sent exactly once
   - failures reported when Mailpit is down and recovered by retry
@@ -229,4 +229,4 @@ I can walk through any part of the code and explain why it is built the way it i
 
 ## Project layout
 
-See [docs/ARCHITECTURE.md § Folder layout](docs/ARCHITECTURE.md#7-folder-layout).
+See [docs/ARCHITECTURE.md Â§ Folder layout](docs/ARCHITECTURE.md#7-folder-layout).
