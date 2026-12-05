@@ -13,6 +13,17 @@ export function cleanText(value: string, field: string, min: number, max: number
   return trimmed;
 }
 
+/**
+ * Queries receive "today" from the client instead of reading the clock: Convex
+ * caches query results and re-runs them when their data or arguments change,
+ * not when time passes. The value only affects how availability is displayed
+ * to the caller; it never grants access or changes data.
+ */
+export function requireDay(today: string): string {
+  if (!isIsoDate(today)) fail("INVALID_INPUT", "today must be YYYY-MM-DD.");
+  return today;
+}
+
 export function validateLoanDates(startDate: string, endDate: string, now = Date.now()) {
   if (!isIsoDate(startDate) || !isIsoDate(endDate)) {
     fail("INVALID_INPUT", "Dates must be in YYYY-MM-DD format.");

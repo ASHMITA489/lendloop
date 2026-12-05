@@ -62,6 +62,12 @@ Availability is **derived** (an approved loan that has started and not been retu
 "On loan", which includes overdue loans), never stored, so it cannot drift.
 Dates are `YYYY-MM-DD` strings in UTC, which compare correctly as strings.
 
+Queries never read the clock: Convex caches a query's result and re-runs it only when its
+data or arguments change, so a clock read would leave "On loan" / "Overdue" stale after
+midnight. Time-dependent queries take `today` as an argument instead. The client's
+`useToday()` hook rolls it over at UTC midnight, and the value only affects the caller's own
+view. Mutations, which may read the clock, re-check dates themselves.
+
 ### Loan state machine
 
 ```

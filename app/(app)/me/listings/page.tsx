@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { EmptyState, PageHeader, Spinner } from "@/components/ui/states";
-import { useRun } from "@/lib/hooks";
+import { useRun, useToday } from "@/lib/hooks";
 
 type Listing = FunctionReturnType<typeof api.tools.myListings>[number];
 
@@ -24,7 +24,7 @@ export default function MyListingsPage() {
 }
 
 function MyListings() {
-  const listings = useQuery(api.tools.myListings);
+  const listings = useQuery(api.tools.myListings, { today: useToday() });
   const router = useRouter();
   const params = useSearchParams();
   const [editing, setEditing] = useState<ToolDraft | null>(null);

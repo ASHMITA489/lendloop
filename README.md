@@ -140,7 +140,7 @@ Stop Mailpit (`docker compose stop mailpit`) to see a failure show up on the adm
 ### Checks
 
 ```bash
-npm test                  # 29 tests: RBAC, loan rules, webhook delivery/retries, signed endpoints
+npm test                  # 31 tests: RBAC, loan rules, webhook delivery/retries, signed endpoints
 npm run typecheck
 npm run lint
 npm run check:secrets     # scans the repo (incl. n8n exports) for secrets

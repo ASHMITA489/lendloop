@@ -9,13 +9,14 @@ import { useMe } from "@/components/providers/CurrentUserProvider";
 import { CategoryFilter } from "@/components/tools/CategoryFilter";
 import { ToolCard } from "@/components/tools/ToolCard";
 import { buttonClasses } from "@/components/ui/button";
+import { useToday } from "@/lib/hooks";
 import { EmptyState, PageHeader, Spinner } from "@/components/ui/states";
 
 export default function ToolsPage() {
   const me = useMe();
   const [category, setCategory] = useState<Category | undefined>();
   const [availableOnly, setAvailableOnly] = useState(false);
-  const tools = useQuery(api.tools.list, { category });
+  const tools = useQuery(api.tools.list, { category, today: useToday() });
 
   const visible = tools?.filter((t) => !availableOnly || t.status === "available");
 

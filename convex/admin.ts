@@ -5,11 +5,14 @@ import { adminMutation, adminQuery } from "./lib/auth";
 import { LIMITS } from "./lib/constants";
 import { fail } from "./lib/errors";
 import { declinePendingRequests, loanView } from "./lib/loanHelpers";
+import { requireDay } from "./lib/validators";
 import { vLoanStatus, vRole } from "./schema";
 
 export const allLoans = adminQuery({
-  args: { status: v.optional(vLoanStatus) },
-  handler: async (ctx, { status }) => {
+  args: { status: v.optional(vLoanStatus), today: v.string() },
+  handler: async (ctx, args) => {
+    const { status } = args;
+    const today = requireDay(args.today);
     const loans = status
       ? await ctx.db
           .query("loans")
@@ -17,7 +20,7 @@ export const allLoans = adminQuery({
           .order("desc")
           .take(LIMITS.listPageSize)
       : await ctx.db.query("loans").order("desc").take(LIMITS.listPageSize);
-    return await Promise.all(loans.map((loan) => loanView(ctx, loan)));
+    return await Promise.all(loans.map((loan) => loanView(ctx, loan, today)));
   },
 });
 

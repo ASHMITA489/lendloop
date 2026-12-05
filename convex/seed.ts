@@ -39,7 +39,7 @@ async function demoTool(
     await ctx.db
       .query("tools")
       .withIndex("by_owner", (q) => q.eq("ownerId", ownerId))
-      .collect()
+      .take(100)
   ).find((t) => t.name === name && !t.isRemoved);
   if (existing) return existing._id;
   const now = Date.now();

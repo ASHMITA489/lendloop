@@ -10,7 +10,7 @@ import {
   pendingLoansForTool,
   toolAvailability,
 } from "./lib/loanHelpers";
-import { cleanText } from "./lib/validators";
+import { cleanText, requireDay } from "./lib/validators";
 import { vCategory, vCondition } from "./schema";
 
 async function activeTools(ctx: QueryCtx, category?: Doc<"tools">["category"]) {
@@ -36,12 +36,13 @@ async function loadOwnTool(ctx: QueryCtx, toolId: Id<"tools">, userId: Id<"users
  * that are available right now. No owner, description, condition or dates.
  */
 export const listPublic = query({
-  args: {},
-  handler: async (ctx) => {
+  args: { today: v.string() },
+  handler: async (ctx, args) => {
+    const today = requireDay(args.today);
     const tools = await activeTools(ctx);
     const result: { _id: Id<"tools">; name: string; category: Doc<"tools">["category"] }[] = [];
     for (const tool of tools) {
-      const { status } = await toolAvailability(ctx, tool._id);
+      const { status } = await toolAvailability(ctx, tool._id, today);
       if (status === "available") {
         result.push({ _id: tool._id, name: tool.name, category: tool.category });
       }
@@ -52,13 +53,14 @@ export const listPublic = query({
 
 /** All active tools with derived availability, optionally filtered by category. */
 export const list = userQuery({
-  args: { category: v.optional(vCategory) },
-  handler: async (ctx, { category }) => {
-    const tools = await activeTools(ctx, category);
+  args: { category: v.optional(vCategory), today: v.string() },
+  handler: async (ctx, args) => {
+    const today = requireDay(args.today);
+    const tools = await activeTools(ctx, args.category);
     return await Promise.all(
       tools.map(async (tool) => {
         const owner = await ctx.db.get(tool.ownerId);
-        const availability = await toolAvailability(ctx, tool._id);
+        const availability = await toolAvailability(ctx, tool._id, today);
         return {
           _id: tool._id,
           name: tool.name,
@@ -76,8 +78,9 @@ export const list = userQuery({
 });
 
 export const myListings = userQuery({
-  args: {},
-  handler: async (ctx) => {
+  args: { today: v.string() },
+  handler: async (ctx, args) => {
+    const today = requireDay(args.today);
     const tools = await ctx.db
       .query("tools")
       .withIndex("by_owner", (q) => q.eq("ownerId", ctx.user._id))
@@ -93,7 +96,7 @@ export const myListings = userQuery({
         isRemoved: tool.isRemoved,
         removedByAdmin: tool.isRemoved && tool.removedBy !== ctx.user._id,
         pendingRequests: tool.isRemoved ? 0 : (await pendingLoansForTool(ctx, tool._id)).length,
-        ...(await toolAvailability(ctx, tool._id)),
+        ...(await toolAvailability(ctx, tool._id, today)),
       })),
     );
   },

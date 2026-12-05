@@ -55,6 +55,10 @@ export const LIMITS = {
   maxAdvanceDays: 180,
   maxListingsPerUser: 50,
   maxPendingRequestsPerUser: 20,
+  maxPendingRequestsPerTool: 50,
+  // Approved loans on one tool can't overlap and start at most maxAdvanceDays ahead,
+  // so their number is naturally small; this is a safety bound for reads.
+  approvedLoansScanLimit: 500,
   listPageSize: 200,
   webhookMaxAttempts: 5,
   signatureToleranceSeconds: 300,

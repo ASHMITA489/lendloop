@@ -82,7 +82,7 @@ describe("approval rules", () => {
     });
 
     await ana.mutation(api.loans.approve, { loanId: first });
-    const incoming = await ana.query(api.loans.incoming, {});
+    const incoming = await ana.query(api.loans.incoming, { today: day(0) });
     const status = (id: string) => incoming.find((l) => l._id === id)?.status;
     expect(status(overlapping)).toBe("declined");
     expect(status(later)).toBe("pending");
@@ -119,11 +119,11 @@ describe("returning", () => {
       endDate: day(1),
     });
     await ana.mutation(api.loans.approve, { loanId });
-    expect((await ana.query(api.tools.list, {}))[0].status).toBe("on_loan");
+    expect((await ana.query(api.tools.list, { today: day(0) }))[0].status).toBe("on_loan");
 
     await expectCode(ben.mutation(api.loans.markReturned, { loanId }), "FORBIDDEN");
     await boss.mutation(api.loans.markReturned, { loanId });
-    expect((await ana.query(api.tools.list, {}))[0].status).toBe("available");
+    expect((await ana.query(api.tools.list, { today: day(0) }))[0].status).toBe("available");
   });
 
   test("owner cannot delete a tool while it is lent out", async () => {
@@ -135,5 +135,34 @@ describe("returning", () => {
     });
     await ana.mutation(api.loans.approve, { loanId });
     await expectCode(ana.mutation(api.tools.remove, { toolId }), "CONFLICT");
+  });
+});
+
+describe("time-dependent views", () => {
+  // Queries take "today" as an argument (they must not read the clock), so the
+  // same data yields different availability on different days.
+  test("availability and overdue status follow the day passed in", async () => {
+    const { ana, ben, toolId } = await world();
+    const loanId = await ben.mutation(api.loans.request, {
+      toolId,
+      startDate: day(1),
+      endDate: day(2),
+    });
+    await ana.mutation(api.loans.approve, { loanId });
+
+    const statusOn = async (d: number) =>
+      (await ana.query(api.tools.list, { today: day(d) }))[0].status;
+    expect(await statusOn(0)).toBe("available"); // booked from tomorrow
+    expect(await statusOn(1)).toBe("on_loan");
+
+    const overdueOn = async (d: number) =>
+      (await ben.query(api.loans.myRequests, { today: day(d) }))[0].isOverdue;
+    expect(await overdueOn(2)).toBe(false); // due today
+    expect(await overdueOn(3)).toBe(true);
+  });
+
+  test("rejects a malformed day", async () => {
+    const { ana } = await world();
+    await expectCode(ana.query(api.tools.list, { today: "tomorrow" }), "INVALID_INPUT");
   });
 });

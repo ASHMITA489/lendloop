@@ -12,7 +12,7 @@ import {
   pendingLoansForTool,
 } from "./lib/loanHelpers";
 import { enqueueLoanEvent } from "./lib/outbox";
-import { assertTransition, validateLoanDates } from "./lib/validators";
+import { assertTransition, requireDay, validateLoanDates } from "./lib/validators";
 
 /**
  * Loads a loan the caller is a party to. Loans the caller is not part of are
@@ -47,6 +47,9 @@ export const request = userMutation({
       fail("CONFLICT", "This tool is already booked for some of those dates.");
     }
     const pending = await pendingLoansForTool(ctx, toolId);
+    if (pending.length >= LIMITS.maxPendingRequestsPerTool) {
+      fail("CONFLICT", "This tool has too many open requests right now. Try again later.");
+    }
     if (
       pending.some(
         (l) =>
@@ -58,8 +61,9 @@ export const request = userMutation({
     }
     const myPending = await ctx.db
       .query("loans")
-      .withIndex("by_borrower", (q) => q.eq("borrowerId", ctx.user._id))
-      .filter((q) => q.eq(q.field("status"), "pending"))
+      .withIndex("by_borrower_status", (q) =>
+        q.eq("borrowerId", ctx.user._id).eq("status", "pending"),
+      )
       .take(LIMITS.maxPendingRequestsPerUser);
     if (myPending.length >= LIMITS.maxPendingRequestsPerUser) {
       fail("CONFLICT", "You have too many open requests. Wait for some to be answered.");
@@ -141,26 +145,28 @@ export const markReturned = userMutation({
 
 /** Requests the caller made as a borrower. */
 export const myRequests = userQuery({
-  args: {},
-  handler: async (ctx) => {
+  args: { today: v.string() },
+  handler: async (ctx, args) => {
+    const today = requireDay(args.today);
     const loans = await ctx.db
       .query("loans")
       .withIndex("by_borrower", (q) => q.eq("borrowerId", ctx.user._id))
       .order("desc")
       .take(LIMITS.listPageSize);
-    return await Promise.all(loans.map((loan) => loanView(ctx, loan)));
+    return await Promise.all(loans.map((loan) => loanView(ctx, loan, today)));
   },
 });
 
 /** Requests on the caller's tools. */
 export const incoming = userQuery({
-  args: {},
-  handler: async (ctx) => {
+  args: { today: v.string() },
+  handler: async (ctx, args) => {
+    const today = requireDay(args.today);
     const loans = await ctx.db
       .query("loans")
       .withIndex("by_lender", (q) => q.eq("lenderId", ctx.user._id))
       .order("desc")
       .take(LIMITS.listPageSize);
-    return await Promise.all(loans.map((loan) => loanView(ctx, loan)));
+    return await Promise.all(loans.map((loan) => loanView(ctx, loan, today)));
   },
 });

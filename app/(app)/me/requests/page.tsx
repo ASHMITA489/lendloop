@@ -7,10 +7,10 @@ import { LoanCard, groupLoans, type LoanItem } from "@/components/loans/LoanCard
 import { buttonClasses } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { EmptyState, PageHeader, Section, Spinner } from "@/components/ui/states";
-import { useRun } from "@/lib/hooks";
+import { useRun, useToday } from "@/lib/hooks";
 
 export default function MyRequestsPage() {
-  const loans = useQuery(api.loans.myRequests);
+  const loans = useQuery(api.loans.myRequests, { today: useToday() });
 
   return (
     <>

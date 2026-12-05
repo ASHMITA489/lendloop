@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { EmptyState, PageHeader, Section, Spinner } from "@/components/ui/states";
-import { useRun } from "@/lib/hooks";
+import { useRun, useToday } from "@/lib/hooks";
 import { cn, timeAgo } from "@/lib/utils";
 
 const TABS = ["Automation", "Loans", "Members"] as const;
@@ -131,7 +131,8 @@ function Stat({ label, value, alert }: { label: string; value: number; alert?: b
 
 function LoansTab() {
   const [status, setStatus] = useState<LoanStatus | "">("");
-  const loans = useQuery(api.admin.allLoans, status ? { status } : {});
+  const today = useToday();
+  const loans = useQuery(api.admin.allLoans, status ? { status, today } : { today });
   const markReturned = useMutation(api.loans.markReturned);
   const { run, pending } = useRun();
 

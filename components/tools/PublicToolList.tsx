@@ -6,11 +6,12 @@ import { api } from "@/convex/_generated/api";
 import type { Category } from "@/convex/lib/constants";
 import { CATEGORY_LABELS } from "@/convex/lib/constants";
 import { EmptyState, Spinner } from "@/components/ui/states";
+import { useToday } from "@/lib/hooks";
 import { CategoryFilter } from "./CategoryFilter";
 
 /** Read-only, anonymous list. The query returns only name + category by design. */
 export function PublicToolList() {
-  const tools = useQuery(api.tools.listPublic);
+  const tools = useQuery(api.tools.listPublic, { today: useToday() });
   const [category, setCategory] = useState<Category | undefined>();
 
   if (tools === undefined) return <Spinner label="Loading tools…" />;

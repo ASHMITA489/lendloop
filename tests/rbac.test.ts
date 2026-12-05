@@ -23,7 +23,7 @@ describe("public access", () => {
     });
     await ana.mutation(api.loans.approve, { loanId });
 
-    const list = await t.query(api.tools.listPublic, {});
+    const list = await t.query(api.tools.listPublic, { today: day(0) });
     expect(list).toHaveLength(1);
     expect(Object.keys(list[0]).sort()).toEqual(["_id", "category", "name"]);
     expect(list[0].name).toBe("Cordless drill");
@@ -31,7 +31,7 @@ describe("public access", () => {
 
   test("anonymous callers cannot use authenticated functions", async () => {
     const t = setup();
-    await expectCode(t.query(api.tools.list, {}), "UNAUTHENTICATED");
+    await expectCode(t.query(api.tools.list, { today: day(0) }), "UNAUTHENTICATED");
     await expectCode(t.mutation(api.tools.create, drill), "UNAUTHENTICATED");
   });
 });
@@ -56,10 +56,10 @@ describe("ownership", () => {
     const toolId = await ana.mutation(api.tools.create, drill);
     await ben.mutation(api.loans.request, { toolId, startDate: day(1), endDate: day(2) });
 
-    expect(await ana.query(api.loans.incoming, {})).toHaveLength(1);
-    expect(await ben.query(api.loans.myRequests, {})).toHaveLength(1);
-    expect(await cy.query(api.loans.incoming, {})).toHaveLength(0);
-    expect(await cy.query(api.loans.myRequests, {})).toHaveLength(0);
+    expect(await ana.query(api.loans.incoming, { today: day(0) })).toHaveLength(1);
+    expect(await ben.query(api.loans.myRequests, { today: day(0) })).toHaveLength(1);
+    expect(await cy.query(api.loans.incoming, { today: day(0) })).toHaveLength(0);
+    expect(await cy.query(api.loans.myRequests, { today: day(0) })).toHaveLength(0);
   });
 });
 
@@ -69,7 +69,7 @@ describe("admin role", () => {
     const ana = await signIn(t, "Ana");
     const toolId = await ana.mutation(api.tools.create, drill);
 
-    await expectCode(ana.query(api.admin.allLoans, {}), "FORBIDDEN");
+    await expectCode(ana.query(api.admin.allLoans, { today: day(0) }), "FORBIDDEN");
     await expectCode(ana.mutation(api.admin.removeListing, { toolId }), "FORBIDDEN");
     await expectCode(
       ana.mutation(api.admin.setTrustedLender, { userId: ana.userId, trusted: true }),
@@ -85,12 +85,12 @@ describe("admin role", () => {
     const toolId = await ana.mutation(api.tools.create, drill);
 
     await boss.mutation(api.admin.setTrustedLender, { userId: ana.userId, trusted: true });
-    const [listed] = await ana.query(api.tools.list, {});
+    const [listed] = await ana.query(api.tools.list, { today: day(0) });
     expect(listed.ownerIsTrusted).toBe(true);
 
     await boss.mutation(api.admin.removeListing, { toolId });
-    expect(await ana.query(api.tools.list, {})).toHaveLength(0);
-    const [mine] = await ana.query(api.tools.myListings, {});
+    expect(await ana.query(api.tools.list, { today: day(0) })).toHaveLength(0);
+    const [mine] = await ana.query(api.tools.myListings, { today: day(0) });
     expect(mine.removedByAdmin).toBe(true);
   });
 

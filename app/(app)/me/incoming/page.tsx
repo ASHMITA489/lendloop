@@ -5,10 +5,10 @@ import { api } from "@/convex/_generated/api";
 import { LoanCard, groupLoans, type LoanItem } from "@/components/loans/LoanCard";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, Section, Spinner } from "@/components/ui/states";
-import { useRun } from "@/lib/hooks";
+import { useRun, useToday } from "@/lib/hooks";
 
 export default function IncomingPage() {
-  const loans = useQuery(api.loans.incoming);
+  const loans = useQuery(api.loans.incoming, { today: useToday() });
 
   return (
     <>

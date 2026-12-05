@@ -2,29 +2,31 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { loanActivity } from "./activity";
 import { firstName } from "./auth";
-import { rangesOverlap, todayIso } from "./dates";
+import { LIMITS } from "./constants";
+import { rangesOverlap } from "./dates";
 import { enqueueLoanEvent } from "./outbox";
 
 export async function approvedLoansForTool(ctx: QueryCtx, toolId: Id<"tools">) {
   return await ctx.db
     .query("loans")
     .withIndex("by_tool_status", (q) => q.eq("toolId", toolId).eq("status", "approved"))
-    .collect();
+    .take(LIMITS.approvedLoansScanLimit);
 }
 
+/** Bounded: loans.request refuses new requests once a tool has this many pending. */
 export async function pendingLoansForTool(ctx: QueryCtx, toolId: Id<"tools">) {
   return await ctx.db
     .query("loans")
     .withIndex("by_tool_status", (q) => q.eq("toolId", toolId).eq("status", "pending"))
-    .collect();
+    .take(LIMITS.maxPendingRequestsPerTool);
 }
 
 /**
  * Availability is derived, never stored: a tool is "on loan" while an approved
  * loan has started and not been returned (this includes overdue loans).
+ * `today` is passed in (see requireDay) so query results stay cache-correct.
  */
-export async function toolAvailability(ctx: QueryCtx, toolId: Id<"tools">, now = Date.now()) {
-  const today = todayIso(now);
+export async function toolAvailability(ctx: QueryCtx, toolId: Id<"tools">, today: string) {
   const approved = await approvedLoansForTool(ctx, toolId);
   const onLoan = approved.some((l) => l.startDate <= today);
   const upcoming = approved
@@ -67,7 +69,7 @@ export async function declinePendingRequests(
 }
 
 /** Shape returned to the UI for a loan. Only first names cross user boundaries. */
-export async function loanView(ctx: QueryCtx, loan: Doc<"loans">, now = Date.now()) {
+export async function loanView(ctx: QueryCtx, loan: Doc<"loans">, today: string) {
   const [tool, borrower, lender] = await Promise.all([
     ctx.db.get(loan.toolId),
     ctx.db.get(loan.borrowerId),
@@ -81,7 +83,7 @@ export async function loanView(ctx: QueryCtx, loan: Doc<"loans">, now = Date.now
     startDate: loan.startDate,
     endDate: loan.endDate,
     status: loan.status,
-    isOverdue: loan.status === "approved" && loan.endDate < todayIso(now),
+    isOverdue: loan.status === "approved" && loan.endDate < today,
     createdAt: loan.createdAt,
     decidedAt: loan.decidedAt,
     returnedAt: loan.returnedAt,
