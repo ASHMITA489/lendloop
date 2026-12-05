@@ -70,7 +70,20 @@ npx convex dev            # creates a dev deployment, writes .env.local, keeps r
 ```
 
 In the Clerk dashboard, create an application, then go to **Integrations → Convex →
-Activate**. Then:
+Activate**. Clerk's default session token carries no email or name, so also go to
+**Configure → Sessions → Customize session token** and add the claims below. Without them,
+notifications fail with "Recipient has no email address".
+
+```json
+{
+  "email": "{{user.primary_email_address}}",
+  "email_verified": "{{user.email_verified}}",
+  "name": "{{user.full_name}}",
+  "given_name": "{{user.first_name}}"
+}
+```
+
+Then:
 
 ```bash
 # .env.local (add to what convex dev wrote)
