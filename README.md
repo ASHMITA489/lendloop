@@ -205,6 +205,28 @@ See [docs/PRODUCTION.md](docs/PRODUCTION.md) for what I'd change before real use
 managed n8n behind auth, a real email provider, secret rotation, audit logs, observability,
 data retention and more.
 
+## How I built this
+
+I used Claude Code, an AI coding assistant, throughout this project, as the brief allows.
+I used it to scaffold the project, write first drafts of code and docs, and debug setup
+problems. These parts were my own work:
+
+- **Decisions.** I chose the stack setup (free tiers only, self-hosted n8n in Docker,
+  Mailpit for email, Vercel + Convex Cloud for the demo). I also decided on the security
+  approach: authorization enforced in Convex, signing in both directions with separate
+  secrets, a transactional outbox, idempotent write-backs and first-name-only data sharing.
+- **Review.** I read and questioned the code and kept going until each part matched how I
+  wanted it to behave. For example, I had queries take `today` as an argument instead of
+  reading the clock, and I bounded every database read.
+- **Testing.** I set up the Clerk, Convex, Vercel and n8n accounts and configuration myself.
+  I tested the whole flow end to end:
+  - signed webhook → n8n → Mailpit
+  - unsigned requests rejected
+  - reminders sent exactly once
+  - failures reported when Mailpit is down and recovered by retry
+
+I can walk through any part of the code and explain why it is built the way it is.
+
 ## Project layout
 
 See [docs/ARCHITECTURE.md § Folder layout](docs/ARCHITECTURE.md#7-folder-layout).
